@@ -5,6 +5,9 @@ class dual:
     self.f = first
     self.s = second
 
+  def __repr__(self):
+    return f'f: {self.f}, df: {self.s}'
+
   def __mul__(self,other):
     if isinstance(other,dual):
       return dual(self.f*other.f, self.s*other.f+self.f*other.s)
@@ -55,36 +58,80 @@ class dual:
     return dual(self.f**power,self.s * power * self.f**(power - 1))
 
   def sin(self):
-    return dual(numpy.sin(self.f),self.s*numpy.cos(self.f))
+    return dual(np.sin(self.f),self.s*np.cos(self.f))
 
   def cos(self):
-    return dual(numpy.cos(self.f),-self.s*numpy.sin(self.f))
+    return dual(np.cos(self.f),-self.s*np.sin(self.f))
 
   def tan(self):
     return sin(self)/cos(self)
 
   def log(self):
-    return dual(numpy.log(self.f),self.s/self.f)
+    return dual(np.log(self.f),self.s/self.f)
 
   def exp(self):
-    return dual(numpy.exp(self.f),self.s*numpy.exp(self.f))
+    return dual(np.exp(self.f),self.s*np.exp(self.f))
 
-def dif(func,x):
+def df(func,x):
+  # derivative of a scalar function of one variable
     funcdual = func(dual(x,1.))
     if isinstance(funcdual,dual):
-        return func(dual(x,1.)).s
+        return funcdual.s
     else:
         ''' this is for when the function is a constant, e.g. gtt:=0 '''
         return 0
+
+def partial_di(obj, func, x: np.ndarray, wrt: int):
+  # partial derivative of scalar function of multiple variables
+  # wrt = index to take deriv with respect to
+
+  dx = []
+  for i in range(x.shape[0]):
+    if i == wrt:
+      # diff index starts with s = 1
+      s = 1.
+    if i != wrt:
+      # all others have zero deriv
+      s = 0.
+
+    dx.append(dual(x[i], s))
+
+  ddi = func(obj, np.array(dx)) # partial wrt i
+
+  if isinstance(ddi, dual):
+    return ddi.s
+  else:
+    ''' this is for when the function is a constant, e.g. gtt:=0 '''
+    return 0
 
 def sin(arg):
     if isinstance(arg, dual):
         return arg.sin()
     else:
-        return numpy.sin(arg)
+        return np.sin(arg)
 
 def cos(arg):
     if isinstance(arg, dual):
         return arg.cos()
     else:
-        return numpy.cos(arg)
+        return np.cos(arg)
+
+if __name__ == "__main__":
+    x = np.pi/2.
+    y = dual(np.pi/2., 1.0)
+
+    print(f'sin x = {sin(x)}')
+    print(f'sin y = {sin(y)}')
+    
+    print(f'df(sin, x) = {df(sin, x)}')
+
+    def test(xy):
+      return sin(xy[0]) * sin(xy[1])
+
+    xy = np.array([np.pi/3., np.pi/4.])
+
+    print(f'ddi(test, 0) = {partial_di(test, xy, 0)}')
+    print(f'ddi(test, 1) = {partial_di(test, xy, 1)}')
+
+
+    

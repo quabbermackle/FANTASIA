@@ -1,5 +1,5 @@
 import numpy as np
-from FANTASIA.dual import dual, dif, sin, cos
+from dual import dual, df, partial_di, sin, cos
 
 class metric4:
     # Generic 4d metric interface.
@@ -8,186 +8,196 @@ class metric4:
     # If a reference defines a covariant metric, take the matrix inverse 
     # to find the contravariant form.
 
-    def __init__(self, Param: dict):
+    Param = np.array([])
+
+    def __init__(self, Param: np.ndarray):
         self.Param = Param
 
     # diagonal
-    def g00(self, Coord): return 0.
-    def g11(self, Coord): return 0.
-    def g22(self, Coord): return 0.
-    def g33(self, Coord): return 0.
+    def g00(self, Coord: np.ndarray): return 0.
+    def g11(self, Coord: np.ndarray): return 0.
+    def g22(self, Coord: np.ndarray): return 0.
+    def g33(self, Coord: np.ndarray): return 0.
 
     # off-diagonal
-    def g01(self, Coord): return 0.
-    def g02(self, Coord): return 0.
-    def g03(self, Coord): return 0.
+    def g01(self, Coord: np.ndarray): return 0.
+    def g02(self, Coord: np.ndarray): return 0.
+    def g03(self, Coord: np.ndarray): return 0.
 
-    def g12(self, Coord): return 0.
-    def g13(self, Coord): return 0.
+    def g12(self, Coord: np.ndarray): return 0.
+    def g13(self, Coord: np.ndarray): return 0.
 
-    def g23(self, Coord): return 0.
+    def g23(self, Coord: np.ndarray): return 0.
 
     # symmetric elements (DO NOT OVERRIDE)
-    def g10(self, Coord): return self.g01(Coord)
+    def g10(self, Coord: np.ndarray): return self.g01(Coord)
 
-    def g20(self, Coord): return self.g02(Coord)
-    def g21(self, Coord): return self.g12(Coord)
+    def g20(self, Coord: np.ndarray): return self.g02(Coord)
+    def g21(self, Coord: np.ndarray): return self.g12(Coord)
 
-    def g30(self, Coord): return self.g03(Coord)
-    def g31(self, Coord): return self.g13(Coord)
-    def g32(self, Coord): return self.g23(Coord)
+    def g30(self, Coord: np.ndarray): return self.g03(Coord)
+    def g31(self, Coord: np.ndarray): return self.g13(Coord)
+    def g32(self, Coord: np.ndarray): return self.g23(Coord)
+
+    # allows looping over indices, ie g[i][j](Coord)
+    gij = [
+        [g00, g01, g02, g03],
+        [g10, g11, g12, g13],
+        [g20, g21, g22, g23],
+        [g30, g31, g32, g33]
+    ]
+
+    g = {
+        'g00': g00,
+        'g01': g01,
+        'g02': g02,
+        'g03': g03,
+
+        'g10': g10,
+        'g11': g11,
+        'g12': g12,
+        'g13': g13,
+
+        'g20': g20,
+        'g21': g21,
+        'g22': g22,
+        'g23': g23,
+
+        'g30': g30,
+        'g31': g31,
+        'g32': g32,
+        'g33': g33,
+    }
+
+################### Metric Derivatives ###################
+
+def dg_di(metric: metric4, Coord: np.ndarray, component: str, wrt: int):
+    # partial by name
+    ''' wrt = 0,1,2,3 '''
+
+    return partial_di(metric, metric.g[component], Coord, wrt)
+
+def dgij_dk(metric: metric4, Coord: np.ndarray, i: int, j: int, k: int):
+    # partial by indices
+    ''' wrt = 0,1,2,3 '''
+
+    return partial_di(metric, metric.gij[i][j], Coord, k)
 
 ################### Kerr Metric Components ###################
 
 class Kerr_BL(metric4):
     # contravariant Kerr metric
+    # uses geometrized units (G = c = 1)
 
-    def __init(self, Param: dict):
+    def __init(self, Param: np.ndarray):
+        """
+        index 0: irreducible mass M
+        index 1: spin parameter a
+        """
         super.__init__(Param)
 
-        self.M = Param['M'] if 'M' in Param.keys() else 1.0
-        self.a = Param['a'] if 'a' in Param.keys() else 1.0
+    def M(self):
+        return self.Param[0]
 
-    def Delta(self, Coord):
+    def a(self):
+        return self.Param[1]
+
+    def Delta(self, Coord: np.ndarray):
+
+        M = self.M()
+        a = self.a()
+
         r = Coord[1]
-        return r**2. - 2.*self.M*r + self.a**2.
 
-    def rhosq(self, Coord):
+        return r**2. - 2.*M*r + a**2.
+
+    def rhosq(self, Coord: np.ndarray):
+
+        a = self.a()
+
         r = Coord[1]
         theta = Coord[2]
-        return r**2. + (self.a**2. * cos(theta)**2.)
+
+        return r**2. + (a**2. * cos(theta)**2.)
 
     # Diagonal components of the metric
     def g00(self, Coord):
+
+        M = self.M()
+        a = self.a()
+
         r = Coord[1]
         theta = Coord[2]
+
         Delta = self.Delta(Coord)
         rhosq = self.rhosq(Coord)
-        return -(r**2. + self.a**2. + 2.*self.M*r*self.a**2.*sin(theta)**2. / rhosq) / Delta
+        return -(r**2. + a**2. + 2.*M*r*a**2.*sin(theta)**2. / rhosq) / Delta
 
     def g11(self, Coord):
+
+        M = self.M()
+        a = self.a()
+
         r = Coord[1]
         theta = Coord[2]
-        return (self.a**2. - 2.*self.M*r + r**2.) / (r**2. + self.a**2.*cos(theta)**2.)
+
+        return (a**2. - 2.*M*r + r**2.) / (r**2. + a**2.*cos(theta)**2.)
 
     def g22(self, Coord):
+
+        a = self.a()
+
         r = Coord[1]
         theta = Coord[2]
-        return 1. / (r**2. + self.a**2.*cos(theta)**2.)
+
+        return 1. / (r**2. + a**2.*cos(theta)**2.)
 
     def g33(self, Coord):
+
+        M = self.M()
+        a = self.a()
+
         r = Coord[1]
         theta = Coord[2]
+
         Delta = self.Delta(Coord)
         rhosq = self.rhosq(Coord)
-        return (1. / (Delta*sin(theta)**2.)) * (1. - 2.*self.M*r / rhosq)
+        return (1. / (Delta*sin(theta)**2.)) * (1. - 2.*self.M()*r / rhosq)
 
     # Off-diagonal components of the metric
     def g03(self, Coord):
+
+        M = self.M()
+        a = self.a()
+
         r = Coord[1]
         theta = Coord[2]
+
         Delta = self.Delta(Coord)
         rhosq = self.rhosq(Coord)
-        return -(2.*self.M*r*self.a) / (rhosq*Delta)
+        return -(2.*M*r*a) / (rhosq*Delta)
 
-################### Metric Derivatives ###################
 
-def metric_derivative(Param,Coord,metric,wrt):
-    ''' wrt = 0,1,2,3 '''
-    point_d = Coord[wrt]
+if __name__ == "__main__":
+    x = np.pi/2.
+    y = dual(np.pi/2., 1.0)
 
-    point_0 = dual(Coord[0],0)
-    point_1 = dual(Coord[1],0)
-    point_2 = dual(Coord[2],0)
-    point_3 = dual(Coord[3],0)
+    M = 1.
+    a = 1.
 
-    if metric == 'g00':
-        if wrt == 0:
-            return dif(lambda p:g00(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g00(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g00(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g00(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g11':
-        if wrt == 0:
-            return dif(lambda p:g11(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g11(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g11(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g11(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g22':
-        if wrt == 0:
-            return dif(lambda p:g22(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g22(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g22(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g22(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g33':
-        if wrt == 0:
-            return dif(lambda p:g33(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g33(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g33(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g33(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g01':
-        if wrt == 0:
-            return dif(lambda p:g01(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g01(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g01(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g01(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g02':
-        if wrt == 0:
-            return dif(lambda p:g02(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g02(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g02(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g02(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g03':
-        if wrt == 0:
-            return dif(lambda p:g03(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g03(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g03(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g03(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g12':
-        if wrt == 0:
-            return dif(lambda p:g12(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g12(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g12(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g12(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g13':
-        if wrt == 0:
-            return dif(lambda p:g13(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g13(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g13(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g13(Param,[point_0,point_1,point_2,p]),point_d)
-    elif metric == 'g23':
-        if wrt == 0:
-            return dif(lambda p:g23(Param,[p,point_1,point_2,point_3]),point_d)
-        elif wrt == 1:
-            return dif(lambda p:g23(Param,[point_0,p,point_2,point_3]),point_d)
-        elif wrt == 2:
-            return dif(lambda p:g23(Param,[point_0,point_1,p,point_3]),point_d)
-        elif wrt == 3:
-            return dif(lambda p:g23(Param,[point_0,point_1,point_2,p]),point_d)
+    g = Kerr_BL(np.array([M, a]))
+
+    coord = np.array([0., 10., x, x/2])
+
+    print(dg_di(g, coord, 'g00', 0))
+
+    print(dgij_dk(g, coord, 0, 0, 0))
+
+    for i in range(4):
+        for j in range(4):
+            for k in range(4):
+
+                dijk = dgij_dk(g, coord, i, j, k)
+
+                if dijk != 0:
+                    print(f'dg{i}{j}/d{k} = {dijk}')
