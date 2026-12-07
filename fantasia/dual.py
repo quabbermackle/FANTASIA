@@ -81,7 +81,7 @@ def df(func,x):
         ''' this is for when the function is a constant, e.g. gtt:=0 '''
         return 0
 
-def partial_di(obj, func, x: np.ndarray, wrt: int):
+def partial_di(func, x: np.ndarray, wrt: int):
   # partial derivative of scalar function of multiple variables
   # wrt = index to take deriv with respect to
 
@@ -96,7 +96,7 @@ def partial_di(obj, func, x: np.ndarray, wrt: int):
 
     dx.append(dual(x[i], s))
 
-  ddi = func(obj, np.array(dx)) # partial wrt i
+  ddi = func(np.array(dx)) # partial wrt i
 
   if isinstance(ddi, dual):
     return ddi.s
@@ -122,7 +122,7 @@ if __name__ == "__main__":
 
     print(f'sin x = {sin(x)}')
     print(f'sin y = {sin(y)}')
-    
+
     print(f'df(sin, x) = {df(sin, x)}')
 
     def test(xy):
@@ -132,6 +132,3 @@ if __name__ == "__main__":
 
     print(f'ddi(test, 0) = {partial_di(test, xy, 0)}')
     print(f'ddi(test, 1) = {partial_di(test, xy, 1)}')
-
-
-    

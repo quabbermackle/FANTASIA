@@ -1,4 +1,4 @@
-# FANTASIA
+# fantasia
 # Copyright (C) 2026 Matthew Gunther
 
 # FANTASY
@@ -72,8 +72,8 @@ Input coordinate transformations for the 0th, 1st, 2nd, 3rd coordinate in functi
 ################### Code Preamble ###################
 
 import numpy as np
-from FANTASIA.dual import dual, dif, sin, cos
-from FANTASIA.metric import metric_derivative as dm
+from fantasia.dual import dual, dif, sin, cos
+from fantasia.metric import metric_derivative as dm
 
 ################### Automatic Coordinate Transformation ###################
 
@@ -82,9 +82,9 @@ def CoordTrans0(Param, Coord):
     M = Param[0]
     a = Param[1]
     t = Coord[0]
-    
+
     return t
-        
+
 def CoordTrans1(Param, Coord):
 
     M = Param[0]
@@ -92,7 +92,7 @@ def CoordTrans1(Param, Coord):
     r = Coord[1]
     theta = Coord[2]
     phi = Coord[3]
-    
+
     x = r*sin(theta)*cos(phi)
 
     return x
@@ -104,7 +104,7 @@ def CoordTrans2(Param, Coord):
     r = Coord[1]
     theta = Coord[2]
     phi = Coord[3]
-    
+
     y = r*sin(theta)*sin(phi)
 
     return y
@@ -115,13 +115,13 @@ def CoordTrans3(Param, Coord):
     a = Param[1]
     r = Coord[1]
     theta = Coord[2]
-    
+
     z = r*cos(theta)
 
     return z
 
 def AutoJacob(Param,Coord,i,wrt):
-    
+
     point_d = Coord[wrt]
 
     point_0 = dual(Coord[0],0)
@@ -168,8 +168,8 @@ def AutoJacob(Param,Coord,i,wrt):
             return dif(lambda p:CoordTrans3(Param,[point_0,point_1,p,point_3]),point_d)
         elif wrt == 3:
             return dif(lambda p:CoordTrans3(Param,[point_0,point_1,point_2,p]),point_d)
-    
-        
+
+
 ################### Integrator ###################
 
 def Hamil_inside(q,p,Param,wrt):
@@ -182,7 +182,7 @@ def phiHA(delta,omega,q1,p1,q2,p2,Param):
     dq1H_p1_2 =  0.5*(Hamil_inside(q1,p2,Param,2))
     dq1H_p1_3 =  0.5*(Hamil_inside(q1,p2,Param,3))
 
-    p1_update_array = numpy.array([dq1H_p1_0,dq1H_p1_1,dq1H_p1_2,dq1H_p1_3])
+    p1_update_array = np.array([dq1H_p1_0,dq1H_p1_1,dq1H_p1_2,dq1H_p1_3])
     p1_updated = p1 - delta*p1_update_array
 
     dp2H_q2_0 = g00(Param,q1)*p2[0] + g01(Param,q1)*p2[1] + g02(Param,q1)*p2[2] + g03(Param,q1)*p2[3]
@@ -190,7 +190,7 @@ def phiHA(delta,omega,q1,p1,q2,p2,Param):
     dp2H_q2_2 = g02(Param,q1)*p2[0] + g12(Param,q1)*p2[1] + g22(Param,q1)*p2[2] + g23(Param,q1)*p2[3]
     dp2H_q2_3 = g03(Param,q1)*p2[0] + g13(Param,q1)*p2[1] + g23(Param,q1)*p2[2] + g33(Param,q1)*p2[3]
 
-    q2_update_array = numpy.array([dp2H_q2_0,dp2H_q2_1,dp2H_q2_2,dp2H_q2_3])
+    q2_update_array = np.array([dp2H_q2_0,dp2H_q2_1,dp2H_q2_2,dp2H_q2_3])
     q2_updated = q2 + delta*q2_update_array
 
     return (q2_updated, p1_updated)
@@ -202,7 +202,7 @@ def phiHB(delta,omega,q1,p1,q2,p2,Param):
     dq2H_p2_2 =  0.5*(Hamil_inside(q2,p1,Param,2))
     dq2H_p2_3 =  0.5*(Hamil_inside(q2,p1,Param,3))
 
-    p2_update_array = numpy.array([dq2H_p2_0,dq2H_p2_1,dq2H_p2_2,dq2H_p2_3])
+    p2_update_array = np.array([dq2H_p2_0,dq2H_p2_1,dq2H_p2_2,dq2H_p2_3])
     p2_updated = p2 - delta*p2_update_array
 
     dp1H_q1_0 = g00(Param,q2)*p1[0] + g01(Param,q2)*p1[1] + g02(Param,q2)*p1[2] + g03(Param,q2)*p1[3]
@@ -210,31 +210,31 @@ def phiHB(delta,omega,q1,p1,q2,p2,Param):
     dp1H_q1_2 = g02(Param,q2)*p1[0] + g12(Param,q2)*p1[1] + g22(Param,q2)*p1[2] + g23(Param,q2)*p1[3]
     dp1H_q1_3 = g03(Param,q2)*p1[0] + g13(Param,q2)*p1[1] + g23(Param,q2)*p1[2] + g33(Param,q2)*p1[3]
 
-    q1_update_array = numpy.array([dp1H_q1_0,dp1H_q1_1,dp1H_q1_2,dp1H_q1_3])
+    q1_update_array = np.array([dp1H_q1_0,dp1H_q1_1,dp1H_q1_2,dp1H_q1_3])
     q1_updated = q1 + delta*q1_update_array
 
     return (q1_updated, p2_updated)
 
 def phiHC(delta,omega,q1,p1,q2,p2,Param):
-    q1 = numpy.array(q1)
-    q2 = numpy.array(q2)
-    p1 = numpy.array(p1)
-    p2 = numpy.array(p2)
+    q1 = np.array(q1)
+    q2 = np.array(q2)
+    p1 = np.array(p1)
+    p2 = np.array(p2)
 
-    q1_updated = 0.5*( q1+q2 + (q1-q2)*numpy.cos(2.*omega*delta) + (p1-p2)*numpy.sin(2.*omega*delta) )
-    p1_updated = 0.5*( p1+p2 + (p1-p2)*numpy.cos(2.*omega*delta) - (q1-q2)*numpy.sin(2.*omega*delta) )
+    q1_updated = 0.5*( q1+q2 + (q1-q2)*np.cos(2.*omega*delta) + (p1-p2)*np.sin(2.*omega*delta) )
+    p1_updated = 0.5*( p1+p2 + (p1-p2)*np.cos(2.*omega*delta) - (q1-q2)*np.sin(2.*omega*delta) )
 
-    q2_updated = 0.5*( q1+q2 - (q1-q2)*numpy.cos(2.*omega*delta) - (p1-p2)*numpy.sin(2.*omega*delta) )
-    p2_updated = 0.5*( p1+p2 - (p1-p2)*numpy.cos(2.*omega*delta) + (q1-q2)*numpy.sin(2.*omega*delta) )
+    q2_updated = 0.5*( q1+q2 - (q1-q2)*np.cos(2.*omega*delta) - (p1-p2)*np.sin(2.*omega*delta) )
+    p2_updated = 0.5*( p1+p2 - (p1-p2)*np.cos(2.*omega*delta) + (q1-q2)*np.sin(2.*omega*delta) )
 
     return (q1_updated, p1_updated, q2_updated, p2_updated)
 
 def updator(delta,omega,q1,p1,q2,p2,Param):
-    first_HA_step = numpy.array([q1, phiHA(0.5*delta,omega,q1,p1,q2,p2,Param)[1], phiHA(0.5*delta,omega,q1,p1,q2,p2,Param)[0], p2])
-    first_HB_step = numpy.array([phiHB(0.5*delta,omega,first_HA_step[0],first_HA_step[1],first_HA_step[2],first_HA_step[3],Param)[0], first_HA_step[1], first_HA_step[2], phiHB(0.5*delta,omega,first_HA_step[0],first_HA_step[1],first_HA_step[2],first_HA_step[3],Param)[1]])
+    first_HA_step = np.array([q1, phiHA(0.5*delta,omega,q1,p1,q2,p2,Param)[1], phiHA(0.5*delta,omega,q1,p1,q2,p2,Param)[0], p2])
+    first_HB_step = np.array([phiHB(0.5*delta,omega,first_HA_step[0],first_HA_step[1],first_HA_step[2],first_HA_step[3],Param)[0], first_HA_step[1], first_HA_step[2], phiHB(0.5*delta,omega,first_HA_step[0],first_HA_step[1],first_HA_step[2],first_HA_step[3],Param)[1]])
     HC_step = phiHC(delta,omega,first_HB_step[0],first_HB_step[1],first_HB_step[2],first_HB_step[3],Param)
-    second_HB_step = numpy.array([phiHB(0.5*delta,omega,HC_step[0],HC_step[1],HC_step[2],HC_step[3],Param)[0], HC_step[1], HC_step[2], phiHB(0.5*delta,omega,HC_step[0],HC_step[1],HC_step[2],HC_step[3],Param)[1]])
-    second_HA_step = numpy.array([second_HB_step[0], phiHA(0.5*delta,omega,second_HB_step[0],second_HB_step[1],second_HB_step[2],second_HB_step[3],Param)[1], phiHA(0.5*delta,omega,second_HB_step[0],second_HB_step[1],second_HB_step[2],second_HB_step[3],Param)[0], second_HB_step[3]])
+    second_HB_step = np.array([phiHB(0.5*delta,omega,HC_step[0],HC_step[1],HC_step[2],HC_step[3],Param)[0], HC_step[1], HC_step[2], phiHB(0.5*delta,omega,HC_step[0],HC_step[1],HC_step[2],HC_step[3],Param)[1]])
+    second_HA_step = np.array([second_HB_step[0], phiHA(0.5*delta,omega,second_HB_step[0],second_HB_step[1],second_HB_step[2],second_HB_step[3],Param)[1], phiHA(0.5*delta,omega,second_HB_step[0],second_HB_step[1],second_HB_step[2],second_HB_step[3],Param)[0], second_HB_step[3]])
 
     return second_HA_step
 
@@ -264,11 +264,11 @@ def geodesic_integrator(N,delta,omega,q0,p0,Param,order=2):
 
         result = updated_array
         result_list += [result]
-        
+
         if not count%1000:
-            clear_output(wait=True)
-            display('On iteration number '+str(count) + ' with delta ' + str(delta))
-        
+            # clear_output(wait=True)
+            print(f'On iteration number {count} with delta {delta}')
+
 
 
     return result_list

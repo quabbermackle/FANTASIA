@@ -1,17 +1,54 @@
 import numpy as np
-from dual import dual, df, partial_di, sin, cos
+
+from .dual import dual, df, partial_di, sin, cos
 
 class metric4:
     # Generic 4d metric interface.
     # The user must be aware whether child overrides are covariant or contravariant,
     # since the Hamiltonian for geodesics in curved space uses the contravariant metric.
-    # If a reference defines a covariant metric, take the matrix inverse 
+    # If a reference defines a covariant metric, take the matrix inverse
     # to find the contravariant form.
-
-    Param = np.array([])
 
     def __init__(self, Param: np.ndarray):
         self.Param = Param
+
+        # allows looping over indices, ie g[i][j](Coord)
+        self.gij = [
+            [self.g00, self.g01, self.g02, self.g03],
+            [self.g10, self.g11, self.g12, self.g13],
+            [self.g20, self.g21, self.g22, self.g23],
+            [self.g30, self.g31, self.g32, self.g33]
+        ]
+
+        self.g = {
+            'g00': self.g00,
+            'g01': self.g01,
+            'g02': self.g02,
+            'g03': self.g03,
+
+            'g10': self.g10,
+            'g11': self.g11,
+            'g12': self.g12,
+            'g13': self.g13,
+
+            'g20': self.g20,
+            'g21': self.g21,
+            'g22': self.g22,
+            'g23': self.g23,
+
+            'g30': self.g30,
+            'g31': self.g31,
+            'g32': self.g32,
+            'g33': self.g33,
+        }
+
+    def mat(self, Coord: np.ndarray):
+        return np.array([
+            [self.g00(Coord), self.g01(Coord), self.g02(Coord), self.g03(Coord)],
+            [self.g10(Coord), self.g11(Coord), self.g12(Coord), self.g13(Coord)],
+            [self.g20(Coord), self.g21(Coord), self.g22(Coord), self.g23(Coord)],
+            [self.g30(Coord), self.g31(Coord), self.g32(Coord), self.g33(Coord)],
+        ])
 
     # diagonal
     def g00(self, Coord: np.ndarray): return 0.
@@ -39,35 +76,6 @@ class metric4:
     def g31(self, Coord: np.ndarray): return self.g13(Coord)
     def g32(self, Coord: np.ndarray): return self.g23(Coord)
 
-    # allows looping over indices, ie g[i][j](Coord)
-    gij = [
-        [g00, g01, g02, g03],
-        [g10, g11, g12, g13],
-        [g20, g21, g22, g23],
-        [g30, g31, g32, g33]
-    ]
-
-    g = {
-        'g00': g00,
-        'g01': g01,
-        'g02': g02,
-        'g03': g03,
-
-        'g10': g10,
-        'g11': g11,
-        'g12': g12,
-        'g13': g13,
-
-        'g20': g20,
-        'g21': g21,
-        'g22': g22,
-        'g23': g23,
-
-        'g30': g30,
-        'g31': g31,
-        'g32': g32,
-        'g33': g33,
-    }
 
 ################### Metric Derivatives ###################
 
@@ -75,13 +83,14 @@ def dg_di(metric: metric4, Coord: np.ndarray, component: str, wrt: int):
     # partial by name
     ''' wrt = 0,1,2,3 '''
 
-    return partial_di(metric, metric.g[component], Coord, wrt)
+    return partial_di(metric.g[component], Coord, wrt)
 
 def dgij_dk(metric: metric4, Coord: np.ndarray, i: int, j: int, k: int):
     # partial by indices
     ''' wrt = 0,1,2,3 '''
 
-    return partial_di(metric, metric.gij[i][j], Coord, k)
+    return partial_di(metric.gij[i][j], Coord, k)
+
 
 ################### Kerr Metric Components ###################
 
@@ -189,9 +198,9 @@ if __name__ == "__main__":
 
     coord = np.array([0., 10., x, x/2])
 
-    print(dg_di(g, coord, 'g00', 0))
+    print(dg_di(g, coord, 'g00', 1))
 
-    print(dgij_dk(g, coord, 0, 0, 0))
+    print(dgij_dk(g, coord, 0, 0, 1))
 
     for i in range(4):
         for j in range(4):
