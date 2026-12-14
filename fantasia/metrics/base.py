@@ -1,6 +1,14 @@
 import numpy as np
 
-from .dual import dual, df, partial_di, sin, cos
+from fantasia.dual import dual, df, partial_di, sin, cos
+
+# minkowski metric in matrix format
+eta = np.array([
+    [-1., 0., 0., 0.],
+    [ 0., 1., 0., 0.],
+    [ 0., 0., 1., 0.],
+    [ 0., 0., 0., 1.]
+])
 
 class metric4:
     # Generic 4d metric interface.
@@ -8,6 +16,10 @@ class metric4:
     # since the Hamiltonian for geodesics in curved space uses the contravariant metric.
     # If a reference defines a covariant metric, take the matrix inverse
     # to find the contravariant form.
+
+    # implementations must override at least one of these to True
+    self.con = False
+    self.cov = False
 
     def __init__(self, Param: np.ndarray):
         self.Param = Param
@@ -49,6 +61,14 @@ class metric4:
             [self.g20(Coord), self.g21(Coord), self.g22(Coord), self.g23(Coord)],
             [self.g30(Coord), self.g31(Coord), self.g32(Coord), self.g33(Coord)],
         ])
+
+    def dot(self, Coord, u, v):
+        out = 0.
+        for alpha in range(4):
+            for beta in range(4):
+                out += self.gij[alpha][beta](Coord) * u[alpha] * v[beta]
+    
+        return out
 
     # diagonal
     def g00(self, Coord: np.ndarray): return 0.
@@ -92,109 +112,39 @@ def dgij_dk(metric: metric4, Coord: np.ndarray, i: int, j: int, k: int):
     return partial_di(metric.gij[i][j], Coord, k)
 
 
-################### Kerr Metric Components ###################
+################### Minkowski Metric ###################
+# standard cartesian coordinates (t, x, y, z)
 
-class Kerr_BL(metric4):
-    # contravariant Kerr metric
+class Minkowski(metric4):
+    # flat spacetime minkowski metric
     # uses geometrized units (G = c = 1)
 
-    def __init(self, Param: np.ndarray):
-        """
-        index 0: irreducible mass M
-        index 1: spin parameter a
-        """
-        super.__init__(Param)
+    def __init(self):
+        super.__init__()
 
-    def M(self):
-        return self.Param[0]
-
-    def a(self):
-        return self.Param[1]
-
-    def Delta(self, Coord: np.ndarray):
-
-        M = self.M()
-        a = self.a()
-
-        r = Coord[1]
-
-        return r**2. - 2.*M*r + a**2.
-
-    def rhosq(self, Coord: np.ndarray):
-
-        a = self.a()
-
-        r = Coord[1]
-        theta = Coord[2]
-
-        return r**2. + (a**2. * cos(theta)**2.)
+        # for this metric, contravariant and covariant forms are identical
+        self.con = True
+        self.cov = True
 
     # Diagonal components of the metric
     def g00(self, Coord):
-
-        M = self.M()
-        a = self.a()
-
-        r = Coord[1]
-        theta = Coord[2]
-
-        Delta = self.Delta(Coord)
-        rhosq = self.rhosq(Coord)
-        return -(r**2. + a**2. + 2.*M*r*a**2.*sin(theta)**2. / rhosq) / Delta
+        return -1.0
 
     def g11(self, Coord):
-
-        M = self.M()
-        a = self.a()
-
-        r = Coord[1]
-        theta = Coord[2]
-
-        return (a**2. - 2.*M*r + r**2.) / (r**2. + a**2.*cos(theta)**2.)
+        return 1.0
 
     def g22(self, Coord):
-
-        a = self.a()
-
-        r = Coord[1]
-        theta = Coord[2]
-
-        return 1. / (r**2. + a**2.*cos(theta)**2.)
+        return 1.0
 
     def g33(self, Coord):
-
-        M = self.M()
-        a = self.a()
-
-        r = Coord[1]
-        theta = Coord[2]
-
-        Delta = self.Delta(Coord)
-        rhosq = self.rhosq(Coord)
-        return (1. / (Delta*sin(theta)**2.)) * (1. - 2.*self.M()*r / rhosq)
-
-    # Off-diagonal components of the metric
-    def g03(self, Coord):
-
-        M = self.M()
-        a = self.a()
-
-        r = Coord[1]
-        theta = Coord[2]
-
-        Delta = self.Delta(Coord)
-        rhosq = self.rhosq(Coord)
-        return -(2.*M*r*a) / (rhosq*Delta)
+        return 1.0
 
 
 if __name__ == "__main__":
     x = np.pi/2.
     y = dual(np.pi/2., 1.0)
 
-    M = 1.
-    a = 1.
-
-    g = Kerr_BL(np.array([M, a]))
+    g = Minkowski()
 
     coord = np.array([0., 10., x, x/2])
 
