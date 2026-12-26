@@ -1,9 +1,11 @@
 import numpy as np
 from matplotlib import pyplot as plt
 
+# import FANTASY
 from context import FANTASY
-from fantasia.dual import dual, df, partial_di, sin, cos
-from fantasia.metric import Kerr_BL, dg_di, dgij_dk
+from fantasia.dual import Dual, df, partial_di, sin, cos
+from fantasia.metrics.base import eta, Metric4, dgcov_byName, dgcov_ijk
+from fantasia.metrics.kerr_bl import Kerr_BL
 from fantasia.utils import four_velocity, carter
 
 if True:
@@ -85,7 +87,7 @@ if True:
         for j in range(4):
             for k in range(4):
 
-                dijk = dgij_dk(g, q0, i, j, k)
+                dijk = dgcov_ijk(g, q0, i, j, k)
 
                 if dijk != 0:
                     print(f'dg{i}{j}/d{k} = {dijk}')

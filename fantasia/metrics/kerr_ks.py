@@ -1,13 +1,13 @@
 import numpy as np
 
-from fantasia.dual import dual, df, partial_di, sin, cos
+from fantasia.dual import Dual, df, partial_di, sin, cos
 from fantasia.metrics.base import metric4, eta
 
 ################### Kerr Metric ###################
 # using kerr-schild coordinates (cartesian)
 # (t, x, y, z)
 
-class Kerr_KS_sub(metric4):
+class Kerr_KS_sub(Metric4):
     # covariant metric
     # uses geometrized units (G = c = 1)
 
@@ -314,7 +314,7 @@ class Kerr_KS_sup(metric4):
 
 if __name__ == "__main__":
     x = np.pi/2.
-    y = dual(np.pi/2., 1.0)
+    y = Dual(np.pi/2., 1.0)
 
     M = 1.
     a = 1.

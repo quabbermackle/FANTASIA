@@ -1,18 +1,15 @@
 import numpy as np
 
-from fantasia.dual import dual, df, partial_di, sin, cos
-from fantasia.metrics.base import metric4, eta
+from fantasia.dual import Dual, df, partial_di, sin, cos
+from fantasia.metrics.base import Metric4, eta
 
 ################### Kerr Metric ###################
 # using boyer-lindquist coordinates (oblate spherical)
 # (t, r, theta, phi)
 
-class Kerr_BL_sub(metric4):
-    # covariant Kerr metric
+class Kerr_BL_sub(Metric4):
+    # Kerr metric - a rotating black hole
     # uses geometrized units (G = c = 1)
-
-    self.con = False
-    self.cov = True
 
     def __init(self, Param: np.ndarray):
         """
@@ -165,12 +162,9 @@ class Kerr_BL_sub(metric4):
             [m03, 0.,  0.,  m33],
         ])
 
-class Kerr_BL_sup(metric4):
+class Kerr_BL_sup(Metric4):
     # contravariant Kerr metric
     # uses geometrized units (G = c = 1)
-
-    self.con = True
-    self.cov = False
 
     def __init(self, Param: np.ndarray):
         """
@@ -308,28 +302,3 @@ class Kerr_BL_sup(metric4):
             [0.,  0.,  m22, 0.],
             [m03, 0.,  0.,  m33],
         ])
-
-
-if __name__ == "__main__":
-    x = np.pi/2.
-    y = dual(np.pi/2., 1.0)
-
-    M = 1.
-    a = 1.
-
-    g = Kerr_BL(np.array([M, a]))
-
-    coord = np.array([0., 10., x, x/2])
-
-    print(dg_di(g, coord, 'g00', 1))
-
-    print(dgij_dk(g, coord, 0, 0, 1))
-
-    for i in range(4):
-        for j in range(4):
-            for k in range(4):
-
-                dijk = dgij_dk(g, coord, i, j, k)
-
-                if dijk != 0:
-                    print(f'dg{i}{j}/d{k} = {dijk}')

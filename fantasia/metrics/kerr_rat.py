@@ -1,13 +1,13 @@
 import numpy as np
 
-from fantasia.dual import dual, df, partial_di, sin, cos
+from fantasia.dual import Dual, df, partial_di, sin, cos
 from fantasia.metrics.base import metric4, eta
 
 ################### Kerr Metric ###################
 # using rational polynomial coordinates (modified boyer lindquist)
 # (t, r, chi, phi), where chi = cos(theta)
 
-class Kerr_Rat_sub(metric4):
+class Kerr_Rat_sub(Metric4):
     # covariant metric
     # uses geometrized units (G = c = 1)
 
@@ -58,6 +58,13 @@ class Kerr_Rat_sub(metric4):
 
         return r2 + (a2 * chi2)
 
+    def rat(self, Coord, chi2 = None):
+
+        if chi2 == None:
+            chi2 = Coord[2]**2
+
+        return 1. - chi2
+
     # Diagonal components of the metric
     def g00(self, Coord, Sigma = None, rsr = None, r2 = None, chi2 = None):
         
@@ -76,8 +83,23 @@ class Kerr_Rat_sub(metric4):
 
         return -(1. - (rsr / Sigma))
         
-    def g11(self, Coord, r = None, f = None, l = None):
-        return self.g_ab(Coord, 1, 1, r, f, l)
+    def g11(self, Coord, Sigma = None, rsr = None, r2 = None, chi2 = None):
+
+        a2 = self.a2()
+
+        if r2 == None:
+            r2 = Coord[1]**2
+
+        if rsr == None:
+            rsr = self.rsr(Coord)
+
+        if Sigma == None:
+            if chi2 != None:
+                Sigma = self.Sigma(Coord, r2=r2, chi2=chi2)
+            else:
+                Sigma = self.Sigma(Coord, r2=r2)
+
+        return Sigma / (r2 - rsr + a2)
     
     def g22(self, Coord, r = None, f = None, l = None):
         return self.g_ab(Coord, 2, 2, r, f, l)
@@ -301,7 +323,7 @@ class Kerr_KS_sup(metric4):
 
 if __name__ == "__main__":
     x = np.pi/2.
-    y = dual(np.pi/2., 1.0)
+    y = Dual(np.pi/2., 1.0)
 
     M = 1.
     a = 1.
