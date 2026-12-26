@@ -11,7 +11,7 @@ y = Dual(np.pi/2., 1.0)
 M = 1.
 a = 1.
 
-g = kerr.Kerr_BL_sub(np.array([M, a]))
+g = kerr.Kerr_BL(np.array([M, a]))
 
 coord = np.array([0., 10., x, x/2])
 
@@ -31,9 +31,9 @@ for i in range(4):
             # if dijk != 0:
             #     print(f'dg{i}{j}/d{k} = {dijk}')
 
-gc, dgc = g.jacobian_cov(coord)
+gc, dgc = g.partials_cov(coord)
 
 deta = np.array(deta).reshape(dgc.shape)
 
-print(f'jacobian by partials: \n{deta}\n')
-print(f'jacobian by method: \n{dgc}\n')
+print(f'partials by free function: \n{deta}\n')
+print(f'partials by object method: \n{dgc}\n')

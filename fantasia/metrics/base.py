@@ -1,6 +1,6 @@
 import numpy as np
 
-from fantasia.dual import Dual, partial_di, jacobian, sin, cos
+from fantasia.dual import Dual, partial_di, rank2_tensor_partials
 
 # minkowski metric in matrix format
 eta = np.array([
@@ -83,30 +83,28 @@ class Metric4:
         self.Const = np.array([])
         return self.Const
 
-    def mat_cov(self, Coord: np.ndarray, Const: np.ndarray = None):
-        if Const == None:
-            common = self.update_const(Coord)
-        else:
-            common = self.Const
+    def mat_cov(self, Coord: np.ndarray, update=True):
+        
+        if update:
+            self.update_const(Coord)
 
         return np.array([
-            [self.g00(Coord, common), self.g01(Coord, common), self.g02(Coord, common), self.g03(Coord, common)],
-            [self.g10(Coord, common), self.g11(Coord, common), self.g12(Coord, common), self.g13(Coord, common)],
-            [self.g20(Coord, common), self.g21(Coord, common), self.g22(Coord, common), self.g23(Coord, common)],
-            [self.g30(Coord, common), self.g31(Coord, common), self.g32(Coord, common), self.g33(Coord, common)],
+            [self.g00(Coord, update=False), self.g01(Coord, update=False), self.g02(Coord, update=False), self.g03(Coord, update=False)],
+            [self.g10(Coord, update=False), self.g11(Coord, update=False), self.g12(Coord, update=False), self.g13(Coord, update=False)],
+            [self.g20(Coord, update=False), self.g21(Coord, update=False), self.g22(Coord, update=False), self.g23(Coord, update=False)],
+            [self.g30(Coord, update=False), self.g31(Coord, update=False), self.g32(Coord, update=False), self.g33(Coord, update=False)],
         ])
     
-    def mat_con(self, Coord: np.ndarray, Const: np.ndarray = None):
-        if Const == None:
-            common = self.update_const(Coord)
-        else:
-            common = self.Const
+    def mat_con(self, Coord: np.ndarray, update=True):
+        
+        if update:
+            self.update_const(Coord)
 
         return np.array([
-            [self.g00_inv(Coord, common), self.g01_inv(Coord, common), self.g02_inv(Coord, common), self.g03_inv(Coord, common)],
-            [self.g10_inv(Coord, common), self.g11_inv(Coord, common), self.g12_inv(Coord, common), self.g13_inv(Coord, common)],
-            [self.g20_inv(Coord, common), self.g21_inv(Coord, common), self.g22_inv(Coord, common), self.g23_inv(Coord, common)],
-            [self.g30_inv(Coord, common), self.g31_inv(Coord, common), self.g32_inv(Coord, common), self.g33_inv(Coord, common)],
+            [self.g00_inv(Coord, update=False), self.g01_inv(Coord, update=False), self.g02_inv(Coord, update=False), self.g03_inv(Coord, update=False)],
+            [self.g10_inv(Coord, update=False), self.g11_inv(Coord, update=False), self.g12_inv(Coord, update=False), self.g13_inv(Coord, update=False)],
+            [self.g20_inv(Coord, update=False), self.g21_inv(Coord, update=False), self.g22_inv(Coord, update=False), self.g23_inv(Coord, update=False)],
+            [self.g30_inv(Coord, update=False), self.g31_inv(Coord, update=False), self.g32_inv(Coord, update=False), self.g33_inv(Coord, update=False)],
         ])
         
     def dot_cov(self, Coord: np.ndarray, u: np.ndarray, v: np.ndarray):
@@ -124,69 +122,74 @@ class Metric4:
         dot = np.einsum('ab,a,b ->', self.mat_con(Coord), u, v)
 
         return dot
+    
+    def partials_cov(self, Coord: np.ndarray, update=True):
 
-    def jacobian_cov(self, Coord: np.ndarray):
+        if update:
+            self.update_const(Coord)
+            
+        g, partials = rank2_tensor_partials(self.mat_cov, Coord, kwargs={'update':update})
 
-        g, dg = jacobian(self.mat_cov, Coord)
+        return g, partials
+    
+    def partials_con(self, Coord: np.ndarray, update=True):
 
-        return g, dg
+        if update:
+            self.update_const(Coord)
+            
+        g, partials = rank2_tensor_partials(self.mat_con, Coord, kwargs={'update':update})
 
-    def jacobian_con(self, Coord: np.ndarray):
-        
-        g, dg = jacobian(self.mat_con, Coord)
-
-        return g, dg
+        return g, partials
 
     # COVARIANT -----------------------------------------------------------------
     
     # diagonal
-    def g00(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-    def g11(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-    def g22(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-    def g33(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-
+    def g00(self, Coord: np.ndarray, update=False): return 0.
+    def g11(self, Coord: np.ndarray, update=False): return 0.
+    def g22(self, Coord: np.ndarray, update=False): return 0.
+    def g33(self, Coord: np.ndarray, update=False): return 0.
+    
     # off-diagonal
-    def g01(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-    def g02(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-    def g03(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-    def g12(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-    def g13(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
-    def g23(self, Coord: np.ndarray, Const: np.ndarray = None): return 0.
+    def g01(self, Coord: np.ndarray, update=False): return 0.
+    def g02(self, Coord: np.ndarray, update=False): return 0.
+    def g03(self, Coord: np.ndarray, update=False): return 0.
+    def g12(self, Coord: np.ndarray, update=False): return 0.
+    def g13(self, Coord: np.ndarray, update=False): return 0.
+    def g23(self, Coord: np.ndarray, update=False): return 0.
 
     # symmetric elements (DO NOT OVERRIDE)
-    def g10(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g01(Coord, Const)
-    def g20(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g02(Coord, Const)
-    def g21(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g12(Coord, Const)
-    def g30(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g03(Coord, Const)
-    def g31(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g13(Coord, Const)
-    def g32(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g23(Coord, Const)
-
+    def g10(self, Coord: np.ndarray, update=False): return self.g01(Coord, update=False)
+    def g20(self, Coord: np.ndarray, update=False): return self.g02(Coord, update=False)
+    def g21(self, Coord: np.ndarray, update=False): return self.g12(Coord, update=False)
+    def g30(self, Coord: np.ndarray, update=False): return self.g03(Coord, update=False)
+    def g31(self, Coord: np.ndarray, update=False): return self.g13(Coord, update=False)
+    def g32(self, Coord: np.ndarray, update=False): return self.g23(Coord, update=False)
 
     # CONTRAVARIANT -----------------------------------------------------------------
     # Note that these formulas only apply to diagonal metrics,
     # override with the actual analytic inverse
 
     # diagonal
-    def g00_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_00(Coord, Const)
-    def g11_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_11(Coord, Const)
-    def g22_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_22(Coord, Const)
-    def g33_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_33(Coord, Const)
+    def g00_inv(self, Coord: np.ndarray, update=False): return 1. / self.g00(Coord, update=False)
+    def g11_inv(self, Coord: np.ndarray, update=False): return 1. / self.g11(Coord, update=False)
+    def g22_inv(self, Coord: np.ndarray, update=False): return 1. / self.g22(Coord, update=False)
+    def g33_inv(self, Coord: np.ndarray, update=False): return 1. / self.g33(Coord, update=False)
 
     # off-diagonal
-    def g01_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_01(Coord, Const)
-    def g02_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_02(Coord, Const)
-    def g03_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_03(Coord, Const)
-    def g12_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_12(Coord, Const)
-    def g13_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_13(Coord, Const)
-    def g23_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return 1. / self.g_23(Coord, Const)
+    def g01_inv(self, Coord: np.ndarray, update=False): return 1. / self.g01(Coord, update=False)
+    def g02_inv(self, Coord: np.ndarray, update=False): return 1. / self.g02(Coord, update=False)
+    def g03_inv(self, Coord: np.ndarray, update=False): return 1. / self.g03(Coord, update=False)
+    def g12_inv(self, Coord: np.ndarray, update=False): return 1. / self.g12(Coord, update=False)
+    def g13_inv(self, Coord: np.ndarray, update=False): return 1. / self.g13(Coord, update=False)
+    def g23_inv(self, Coord: np.ndarray, update=False): return 1. / self.g23(Coord, update=False)
 
     # symmetric elements (DO NOT OVERRIDE)
-    def g10_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g01_inv(Coord, Const)
-    def g20_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g02_inv(Coord, Const)
-    def g21_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g12_inv(Coord, Const)
-    def g30_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g03_inv(Coord, Const)
-    def g31_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g13_inv(Coord, Const)
-    def g32_inv(self, Coord: np.ndarray, Const: np.ndarray = None): return self.g23_inv(Coord, Const)
+    def g10_inv(self, Coord: np.ndarray, update=False): return self.g01_inv(Coord, update=False)
+    def g20_inv(self, Coord: np.ndarray, update=False): return self.g02_inv(Coord, update=False)
+    def g21_inv(self, Coord: np.ndarray, update=False): return self.g12_inv(Coord, update=False)
+    def g30_inv(self, Coord: np.ndarray, update=False): return self.g03_inv(Coord, update=False)
+    def g31_inv(self, Coord: np.ndarray, update=False): return self.g13_inv(Coord, update=False)
+    def g32_inv(self, Coord: np.ndarray, update=False): return self.g23_inv(Coord, update=False)
 
 
 ################### Metric Derivatives ###################
@@ -223,27 +226,30 @@ class Minkowski(Metric4):
     # flat spacetime minkowski metric
     # uses geometrized units (G = c = 1)
 
-    def __init(self):
-        super.__init__()
+    def __init__(self):
+        super(Minkowski, self).__init__(Param = np.array([]))
 
         # for this metric, contravariant and covariant forms are identical
         self.gij_con = self.gij_cov
         self.g_con = self.g_cov
 
     # Diagonal components of the metric
-    def g00(self, Coord=None, Const=None):
+    def g00(self, Coord=None, update=False):
         return -1.0
 
-    def g11(self, Coord=None, Const=None):
+    def g11(self, Coord=None, update=False):
         return 1.0
 
-    def g22(self, Coord=None, Const=None):
+    def g22(self, Coord=None, update=False):
         return 1.0
 
-    def g33(self, Coord=None, Const=None):
+    def g33(self, Coord=None, update=False):
         return 1.0
+    
+    def mat_cov(self, Coord=None, update=False):
+        return eta
 
     # method overrides for analytic inverse
-    def mat_con(self, Coord=None, Const=None):
-        return self.mat_cov(Coord, Const)
+    def mat_con(self, Coord=None, update=False):
+        return self.mat_cov(Coord, update=False)
 

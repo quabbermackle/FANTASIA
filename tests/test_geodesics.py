@@ -2,10 +2,10 @@ import numpy as np
 from matplotlib import pyplot as plt
 
 # import FANTASY
-from context import FANTASY
+from context import FANTASY, fantasia
 from fantasia.dual import Dual, df, partial_di, sin, cos
 from fantasia.metrics.base import eta, Metric4, dgcov_byName, dgcov_ijk
-from fantasia.metrics.kerr_bl import Kerr_BL
+from fantasia.metrics.kerr_bl import Kerr_BL_sub
 from fantasia.utils import four_velocity, carter
 
 if True:
@@ -32,7 +32,7 @@ if True:
 
     output = np.array(FANTASY.geodesic_integrator(N,delta,omega,q0,p0,Param,order))
 
-    g = Kerr_BL(Param)
+    g = Kerr_BL_sub(Param)
 
     q = output[:,0,:]
     p = output[:,1,:]
@@ -81,7 +81,7 @@ if True:
     # plt.show()
 
     # comparison with fantasia
-    g = Kerr_BL(Param=np.array([M, a]))
+    g = Kerr_BL_sub(Param=np.array([M, a]))
 
     for i in range(4):
         for j in range(4):
