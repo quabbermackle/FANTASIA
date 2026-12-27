@@ -7,7 +7,7 @@ if COMPARE_JAX:
     jax.config.update('jax_enable_x64', True)
 
 from context import fantasia
-from fantasia.dual import Dual, df, partial_di, jacobian, sin, cos
+from fantasia.dual import Dual, df, partial_di, rank2_tensor_partials, sin, cos
 
 x = np.pi/2.
 y = Dual(np.pi/2., 1.0)
@@ -25,8 +25,8 @@ xy = np.array([np.pi/3., np.pi/4.])
 print(f'ddi(test, 0) = {partial_di(test, xy, 0)}')
 print(f'ddi(test, 1) = {partial_di(test, xy, 1)}')
 
-f, df = jacobian(test, xy)
-print(f'jacobian of \n{f}\n is \n{df}\n')
+f, df = rank2_tensor_partials(test, xy)
+print(f'partials of \n{f}\n are \n{df}\n')
 
 if COMPARE_JAX:
     jxy = jnp.array(xy)

@@ -84,7 +84,7 @@ def df(func, x: float):
         ''' this is for when the function is a constant, e.g. gtt:=0 '''
         return 0.
 
-def partial_di(func, x: np.ndarray, wrt: int, output_Dual: bool = False, **kwargs) -> np.ndarray:
+def partial_di(func, x: np.ndarray, wrt: int, output_Dual: bool = False) -> np.ndarray:
   # partial derivative of scalar function of multiple variables
   # wrt = index to take deriv with respect to
 
@@ -99,7 +99,7 @@ def partial_di(func, x: np.ndarray, wrt: int, output_Dual: bool = False, **kwarg
 
     dx.append(Dual(x[i], s))
 
-  ddi = func(np.array(dx), kwargs) # partial wrt i
+  ddi = func(np.array(dx)) # partial wrt i
 
   if isinstance(ddi, Dual):
     if output_Dual:
@@ -118,33 +118,34 @@ def partial_di(func, x: np.ndarray, wrt: int, output_Dual: bool = False, **kwarg
     ''' this is for when the function is a constant, e.g. gtt:=0 '''
     return np.array(0.)
   
-def rank2_tensor_partials(func, x: np.ndarray, **kwargs):
-      
-  dg = np.zeros((4,4,4), dtype=Dual)
-  for i in range(4):
-      dg[...,i] = partial_di(func, x, i, True, kwargs=kwargs)
-
-  g = np.zeros((4,4,4))
-  partials = np.zeros((4,4,4))
+def rank2_tensor_partials(func, x: np.ndarray):
   
-  for i in range(4):
-      for j in range(4):
-          for k in range(4):
+  n = x.size
+  dg = np.zeros((n,n,n), dtype=Dual)
+  g = np.zeros((n,n), dtype=np.float64)
+  partials = np.zeros_like(dg, dtype=np.float64)
+  
+  for k in range(n):
+    
+    dg[:,:,k] = partial_di(func, x, k, True)
+    
+    for i in range(n):
+      for j in range(n):
             
-              if isinstance(dg[i,j,k], Dual):
-                  if k == 0:
-                      g[i,j,k] = dg[i,j,k].f
-                  
-                  partials[i,j,k] = dg[i,j,k].s
-                  
-              else:
-                  ''' this is for when the function is a constant, e.g. gtt:=0 '''
-                  if k == 0:
-                      g[i,j,k] = dg[i,j,k]
-                      
-                  partials[i,j,k] = 0.
+        if isinstance(dg[i,j,k], Dual):
+            if k == 0:
+                g[i,j] = dg[i,j,k].f
+            
+            partials[i,j,k] = dg[i,j,k].s
+            
+        else:
+            ''' this is for when the function is a constant, e.g. gtt:=0 '''
+            if k == 0:
+                g[i,j] = dg[i,j,k]
+                
+            partials[i,j,k] = 0.
 
-  return g[...,0], partials
+  return g, partials
 
 def sin(arg):
     if isinstance(arg, Dual):
