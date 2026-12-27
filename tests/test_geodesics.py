@@ -3,9 +3,7 @@ from matplotlib import pyplot as plt
 
 # import FANTASY
 from context import FANTASY, fantasia
-from fantasia.dual import Dual, df, partial_di, sin, cos
-from fantasia.metrics.base import eta, Metric4, dgcov_byName, dgcov_ijk
-from fantasia.metrics.kerr_bl import Kerr_BL_sub
+from fantasia.metrics.kerr_bl import Kerr_BL
 from fantasia.utils import four_velocity, carter
 
 if True:
@@ -32,7 +30,7 @@ if True:
 
     output = np.array(FANTASY.geodesic_integrator(N,delta,omega,q0,p0,Param,order))
 
-    g = Kerr_BL_sub(Param)
+    g = Kerr_BL(Param)
 
     q = output[:,0,:]
     p = output[:,1,:]
@@ -53,7 +51,7 @@ if True:
         p_cart[i,3] = FANTASY.CoordTrans3(Param, p[i,:])
 
         u_contra[i,:] = four_velocity(g, q[i,:], p[i,:])
-        udot[i] = -g.dot(q[i,:], p[i,:], p[i,:])
+        udot[i] = -g.dot_cov(q[i,:], p[i,:], p[i,:])
 
 
     fig1, ax1 = plt.subplots(1, subplot_kw={"projection": "3d"})
@@ -81,16 +79,11 @@ if True:
     # plt.show()
 
     # comparison with fantasia
-    g = Kerr_BL_sub(Param=np.array([M, a]))
+    g = Kerr_BL(Param=np.array([M, a]))
+    
+    g0, partials0 = g.partials_cov(q0)
 
-    for i in range(4):
-        for j in range(4):
-            for k in range(4):
-
-                dijk = dgcov_ijk(g, q0, i, j, k)
-
-                if dijk != 0:
-                    print(f'dg{i}{j}/d{k} = {dijk}')
+    print(f'partials at q0 = \n{partials0}\n')
 
 if True:
     # timelike test particle

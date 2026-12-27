@@ -14,48 +14,66 @@ class Dual:
   def __mul__(self,other):
     if isinstance(other,Dual):
       return Dual(self.f*other.f, self.s*other.f+self.f*other.s)
+    elif isinstance(other,np.ndarray):
+      return np.array([self.__mul__(i) for i in other]).reshape(other.shape)
     else:
       return Dual(self.f*other, self.s*other)
 
   def __rmul__(self,other):
     if isinstance(other,Dual):
       return Dual(self.f*other.f, self.s*other.f+self.f*other.s)
+    elif isinstance(other,np.ndarray):
+      return np.array([self.__rmul__(i) for i in other]).reshape(other.shape)
     else:
       return Dual(self.f*other, self.s*other)
 
   def __add__(self,other):
     if isinstance(other,Dual):
       return Dual(self.f+other.f, self.s+other.s)
+    elif isinstance(other,np.ndarray):
+      return np.array([self.__add__(i) for i in other]).reshape(other.shape)
     else:
       return Dual(self.f+other,self.s)
 
   def __radd__(self,other):
     if isinstance(other,Dual):
       return Dual(self.f+other.f, self.s+other.s)
+    elif isinstance(other,np.ndarray):
+      return np.array([self.__radd__(i) for i in other]).reshape(other.shape)
     else:
       return Dual(self.f+other,self.s)
 
   def __sub__(self,other):
     if isinstance(other,Dual):
       return Dual(self.f-other.f, self.s-other.s)
+    elif isinstance(other,np.ndarray):
+      return np.array([self.__sub__(i) for i in other]).reshape(other.shape)
     else:
       return Dual(self.f-other,self.s)
 
   def __rsub__(self, other):
-    return Dual(other, 0) - self
+    if isinstance(other,np.ndarray):
+      return np.array([self.__rsub__(i) for i in other]).reshape(other.shape)
+    else:
+      return Dual(other, 0) - self
 
   def __truediv__(self,other):
     ''' when the first component of the divisor is not 0 '''
     if isinstance(other,Dual):
       return Dual(self.f/other.f, (self.s*other.f-self.f*other.s)/(other.f**2.))
+    elif isinstance(other,np.ndarray):
+      return np.array([self.__truediv__(i) for i in other]).reshape(other.shape)
     else:
       return Dual(self.f/other, self.s/other)
 
   def __rtruediv__(self, other):
-    return Dual(other, 0).__truediv__(self)
+    if isinstance(other,np.ndarray):
+      return np.array([self.__rtruediv__(i) for i in other]).reshape(other.shape)
+    else:
+      return Dual(other, 0).__truediv__(self)
 
   def __neg__(self):
-      return Dual(-self.f, -self.s)
+    return Dual(-self.f, -self.s)
 
   def __pow__(self, power):
     return Dual(self.f**power,self.s * power * self.f**(power - 1))

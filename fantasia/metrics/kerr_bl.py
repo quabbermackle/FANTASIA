@@ -73,39 +73,40 @@ class Kerr_BL(Metric4):
         rsr, Sigma, Delta, r2, ctheta2, stheta2 = self.update_const(Coord)
 
         # diagonal
-        m00 = -(1. - (rsr / Sigma))
-        m11 = Sigma / Delta
-        m22 = Sigma
-        m33 = (1. / (Delta * stheta2)) * (1. - rsr / Sigma)
+        g00 = -(1. - (rsr / Sigma))
+        g11 = Sigma / Delta
+        g22 = Sigma
+        g33 = (1. / (Delta * stheta2)) * (1. - rsr / Sigma)
         
         #off-diagonal
-        m03 = -(rsr * self.a()) / (Sigma * Delta)
+        g03 = -(rsr * self.a()) / (Sigma * Delta)
         
         return np.array([
-            [m00, 0.,  0.,  m03],
-            [0.,  m11, 0.,  0.],
-            [0.,  0.,  m22, 0.],
-            [m03, 0.,  0.,  m33],
+            [g00, 0.,  0.,  g03],
+            [0.,  g11, 0.,  0.],
+            [0.,  0.,  g22, 0.],
+            [g03, 0.,  0.,  g33],
         ])
 
     # CONTRARVARIANT METRIC ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     def con(self, Coord: np.ndarray):
+        M, a, rs, a2 = self.Param
         
         # refresh common factors at current coordinates
         rsr, Sigma, Delta, r2, ctheta2, stheta2 = self.update_const(Coord)
 
         # diagonal
-        m00 = -(r2 + a2 + (rsr * a2 * stheta2) / Sigma) / Delta
-        m11 = Delta / Sigma
-        m22 = 1. / Sigma
-        m33 = (1. / (Delta * stheta2)) * (1. - rsr / Sigma)
+        g00 = -(r2 + a2 + (rsr * a2 * stheta2) / Sigma) / Delta
+        g11 = Delta / Sigma
+        g22 = 1. / Sigma
+        g33 = (1. / (Delta * stheta2)) * (1. - rsr / Sigma)
         
         # off-diagonal
-        m03 = -(rsr * a) / (Sigma * Delta)
+        g03 = -(rsr * a) / (Sigma * Delta)
         
         return np.array([
-            [m00, 0.,  0.,  m03],
-            [0.,  m11, 0.,  0.],
-            [0.,  0.,  m22, 0.],
-            [m03, 0.,  0.,  m33],
+            [g00, 0.,  0.,  g03],
+            [0.,  g11, 0.,  0.],
+            [0.,  0.,  g22, 0.],
+            [g03, 0.,  0.,  g33],
         ])

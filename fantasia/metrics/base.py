@@ -1,6 +1,6 @@
 import numpy as np
 
-from fantasia.dual import Dual, partial_di, rank2_tensor_partials
+from fantasia.dual import rank2_tensor_partials
 
 # minkowski metric in matrix format
 eta = np.diag(np.array([-1., 1., 1., 1.]))
@@ -22,7 +22,7 @@ class Metric4:
     # CONTRAVARIANT -----------------------------------------------------------------
     # override with the actual analytic inverse
     def con(self, Coord: np.ndarray):
-        return np.linalg.inv(self.mat_cov(Coord))
+        return np.linalg.inv(self.cov(Coord))
         
     def dot_cov(self, Coord: np.ndarray, u: np.ndarray, v: np.ndarray):
         # out = 0.
@@ -30,13 +30,13 @@ class Metric4:
         #     for beta in range(4):
         #         out += self.gij_cov[alpha][beta](Coord) * u[alpha] * v[beta]
 
-        dot = np.einsum('ab,a,b ->', self.mat_cov(Coord), u, v)
+        dot = np.einsum('ab,a,b ->', self.cov(Coord), u, v)
 
         return dot
     
     def dot_con(self, Coord: np.ndarray, u: np.ndarray, v: np.ndarray):
         
-        dot = np.einsum('ab,a,b ->', self.mat_con(Coord), u, v)
+        dot = np.einsum('ab,a,b ->', self.con(Coord), u, v)
 
         return dot
     

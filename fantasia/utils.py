@@ -4,11 +4,9 @@ from fantasia.metrics.base import Metric4
 from fantasia.dual import sin, cos
 
 def four_velocity(g: Metric4, q: np.ndarray, p: np.ndarray):
+    # u_alpha = g_{alpha,beta}(q) * p_beta
 
-    u = np.zeros_like(q)
-    for alpha in range(4):
-        for beta in range(4):
-            u[alpha] += g.gij_cov[alpha][beta](q) * p[beta]
+    u = np.einsum('ab, b -> a', g.cov(q), p)
     
     return u
 
