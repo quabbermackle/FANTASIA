@@ -68,14 +68,15 @@ def phiHC(delta, omega, phase):
 def strang_split(g: Metric4, delta, omega, phase):
     # 2nd order Strang splitting integrator
     # aka leapfrog applied to a doubled phase space with mixing
+    half_delta = 0.5 * delta
 
-    first_HA_step = phiHA(g, delta, phase)
-    first_HB_step = phiHB(g, delta, first_HA_step)
+    first_HA_step = phiHA(g, half_delta, phase)
+    first_HB_step = phiHB(g, half_delta, first_HA_step)
     
     HC_step = phiHC(delta, omega, first_HB_step)
     
-    second_HB_step = phiHB(g, delta, HC_step)
-    second_HA_step = phiHA(g, delta, second_HB_step)
+    second_HB_step = phiHB(g, half_delta, HC_step)
+    second_HA_step = phiHA(g, half_delta, second_HB_step)
 
     return second_HA_step
 
@@ -145,7 +146,6 @@ def geodesic_trajectory(g: Metric4, N, delta, omega, q0, p0, order=2):
         result_list += [result]
         
         if not count%(N/100):
-            clear_output(wait=True)
-            display('On iteration number '+str(count) + ' with delta ' + str(delta))
+            print(f'On iteration number {count} with delta {delta}')
         
-    return result_list
+    return np.array(result_list)

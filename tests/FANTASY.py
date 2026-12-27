@@ -514,7 +514,7 @@ def geodesic_integrator(N,delta,omega,q0,p0,Param,order=2):
         result = updated_array
         result_list += [result]
         
-        if not count%1000:
+        if not count%(N/100):
             clear_output(wait=True)
             display('On iteration number '+str(count) + ' with delta ' + str(delta))
         

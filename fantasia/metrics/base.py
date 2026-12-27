@@ -24,6 +24,15 @@ class Metric4:
     def con(self, Coord: np.ndarray):
         return np.linalg.inv(self.cov(Coord))
         
+    # TENSOR OPERATORS -----------------------------------------------------------------
+    def raise_index(self, Coord: np.ndarray, u: np.ndarray):
+        # raise index of vector u by contracting with the contravariant metric
+        return np.einsum('ij, j -> i', self.con(Coord), u)
+    
+    def lower_index(self, Coord: np.ndarray, u: np.ndarray):
+        # lower index of vector u by contracting with the covariant metric
+        return np.einsum('ij, j -> i', self.cov(Coord), u)
+    
     def dot_cov(self, Coord: np.ndarray, u: np.ndarray, v: np.ndarray):
         # out = 0.
         # for alpha in range(4):
