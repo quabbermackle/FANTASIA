@@ -4,11 +4,11 @@ from matplotlib import pyplot as plt
 # import FANTASY
 from context import FANTASY, fantasia
 from fantasia.metrics.kerr_bl import Kerr_BL
-from fantasia.utils import four_velocity_con, carter
+from fantasia.utils import four_velocity_con, errors_BoyerLindquist
 from fantasia.integrators import geodesic_trajectory
 from fantasia.coordinates import BoyerLindquist_to_Cartesian
 
-if False:
+if True:
     # unstable spherical null geodesic
     # Kerr metric in Boyer-Lindquist coordinates
     # {t, r, theta, phi}
@@ -16,7 +16,7 @@ if False:
     # metric parameters
     M = 1. # mass
     a = 1. # spin
-    Param = [M, a]
+    Param = np.array([M, a])
 
     # initial conditions
     q0 = np.array([0., 1. + np.sqrt(3.), np.pi / 2., 0.]) # position
@@ -28,44 +28,23 @@ if False:
     omega = 10.0
     order = 2
     
-    Param = np.array(Param)
     g = Kerr_BL(Param)
 
     # original FANTASY implementation
     output = np.array(FANTASY.geodesic_integrator(N,delta,omega,q0,p0,Param,order))
     q = output[:,0,:]
     p = output[:,1,:]
-
-    q_cart = np.zeros_like(q)
-    q_cart[:,0] = q[:,0]
-    p_cart = np.zeros_like(p)
-    p_cart[:,0] = p[:,0]
-    u_contra = np.zeros_like(q)
-    u2 = np.zeros((q.shape[0],))
-    for i in range(q.shape[0]):
-        q_cart[i,:] = BoyerLindquist_to_Cartesian(Param, q[i,:])
-        p_cart[i,:] = BoyerLindquist_to_Cartesian(Param, p[i,:])
-
-        u_contra[i,:] = four_velocity_con(g, q[i,:], p[i,:])
-        u2[i] = g.dot_cov(q[i,:], u_contra[i,:], u_contra[i,:])
+    
+    q_cart = BoyerLindquist_to_Cartesian(Param, q)
+    p_cart = BoyerLindquist_to_Cartesian(Param, p)
 
     # new fantasia implementation
     newout = geodesic_trajectory(g, N, delta, omega, q0, p0, order)
     qnew = newout[:,0,:]
     pnew = newout[:,1,:]
 
-    newq_cart = np.zeros_like(qnew)
-    newq_cart[:,0] = qnew[:,0]
-    newp_cart = np.zeros_like(pnew)
-    newp_cart[:,0] = pnew[:,0]
-    newu_contra = np.zeros_like(qnew)
-    newu2 = np.zeros((qnew.shape[0],))
-    for i in range(q.shape[0]):
-        newq_cart[i,:] = BoyerLindquist_to_Cartesian(Param, qnew[i,:])
-        newp_cart[i,:] = BoyerLindquist_to_Cartesian(Param, pnew[i,:])
-
-        newu_contra[i,:] = four_velocity_con(g, qnew[i,:], pnew[i,:])
-        newu2[i] = g.dot_cov(qnew[i,:], newu_contra[i,:], newu_contra[i,:])
+    newq_cart = BoyerLindquist_to_Cartesian(Param, qnew)
+    newp_cart = BoyerLindquist_to_Cartesian(Param, pnew)
 
     # comparison plots
     fig1, ax1 = plt.subplots(1, subplot_kw={"projection": "3d"})
@@ -88,32 +67,20 @@ if False:
     axr.plot(newrerr)
     axr.set_yscale('log')
     
-    # evaluate conserved quantities
-    p_t = -p[:,0] # energy E
-    newp_t = -pnew[:,0] # energy E
-    p_phi = p[:,3]  # orbital angular momentum Lz parallel to BH spin
-    newp_phi = pnew[:,3]  # orbital angular momentum Lz parallel to BH spin
-    C = carter(g, p, q, u2) # carter constant
-    newC = carter(g, pnew, qnew, newu2) # carter constant
-
-    # evaluate errors
-    dpt = p_t - p_t[0] # Energy
-    dpphi = p_phi - p_phi[0] # angular momentum parallel to black hole spin
-    du2 = u2 - u2[0] # invariant mass mu^2
-    dC = C - C[0] # carter constant
-    newdpt = newp_t - newp_t[0] # Energy
-    newdpphi = newp_phi - newp_phi[0] # angular momentum parallel to black hole spin
-    newdu2 = newu2 - newu2[0] # invariant mass mu^2
-    newdC = newC - newC[0] # carter constant
-
+    # errors in conserved quantities
+    dpt, dpphi, dmu2, dC = errors_BoyerLindquist(g=g, q_con=q, p_cov=p)
+    newdpt, newdpphi, newdmu2, newdC = errors_BoyerLindquist(g=g, q_con=qnew, p_cov=pnew)
+    
     figc, axc = plt.subplots(4)
+
     axc[0].plot(dpt)
     axc[1].plot(dpphi)
-    axc[2].plot(du2)
+    axc[2].plot(dmu2)
     axc[3].plot(dC)
+
     axc[0].plot(newdpt)
     axc[1].plot(newdpphi)
-    axc[2].plot(newdu2)
+    axc[2].plot(newdmu2)
     axc[3].plot(newdC)
 
 if True:

@@ -27,25 +27,25 @@ class Metric4:
     # TENSOR OPERATORS -----------------------------------------------------------------
     def raise_index(self, Coord: np.ndarray, u: np.ndarray):
         # raise index of vector u by contracting with the contravariant metric
-        return np.einsum('ij, j -> i', self.con(Coord), u)
+        return np.einsum('ij..., ...j -> ...i', self.con(Coord), u)
     
     def lower_index(self, Coord: np.ndarray, u: np.ndarray):
         # lower index of vector u by contracting with the covariant metric
-        return np.einsum('ij, j -> i', self.cov(Coord), u)
+        return np.einsum('ij..., ...j -> ...i', self.cov(Coord), u)
     
-    def dot_cov(self, Coord: np.ndarray, u: np.ndarray, v: np.ndarray):
+    def dot_cov(self, Coord_cov: np.ndarray, u_con: np.ndarray, v_con: np.ndarray):
         # out = 0.
         # for alpha in range(4):
         #     for beta in range(4):
         #         out += self.gij_cov[alpha][beta](Coord) * u[alpha] * v[beta]
-
-        dot = np.einsum('ab,a,b ->', self.cov(Coord), u, v)
+        
+        dot = np.einsum('ab..., ...a, ...b -> ...', self.cov(Coord_cov), u_con, v_con)
 
         return dot
     
-    def dot_con(self, Coord: np.ndarray, u: np.ndarray, v: np.ndarray):
+    def dot_con(self, Coord_con: np.ndarray, u_cov: np.ndarray, v_cov: np.ndarray):
         
-        dot = np.einsum('ab,a,b ->', self.con(Coord), u, v)
+        dot = np.einsum('ab..., ...a, ...b -> ...', self.con(Coord_con), u_cov, v_cov)
 
         return dot
     
